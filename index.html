@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ssss hub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:ital,wght@1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000000;
+            color: #d1d1d1;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        /* TELA DE FORA DO HUB (INTRO) */
+        #intro-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #050505;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+            padding: 20px;
+            overflow-y: hidden;
+        }
+
+        /* CONTAINER DO CÓDIGO NO PLANO DE FUNDO */
+        .code-bg-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            text-align: left;
+            padding: 40px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            opacity: 0.20;
+            overflow-y: scroll;
+            pointer-events: none;
+            user-select: none;
+            z-index: 1;
+            scrollbar-width: none;
+        }
+        .code-bg-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* CORES DO SYNTAX HIGHLIGHTING (PADRÃO DRACULA) */
+        .local { color: #ff79c6; font-weight: bold; }
+        .keyword { color: #ff79c6; }
+        .builtin { color: #8be9fd; font-style: italic; }
+        .string { color: #f1fa8c; }
+        .number { color: #bd93f9; }
+        .text { color: #f8f8f2; }
+        .comment { color: #6272a4; font-style: italic; }
+        
+        /* Cursor piscando */
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 15px;
+            background: #ffffff;
+            margin-left: 2px;
+            animation: blink 0.8s infinite;
+            vertical-align: middle;
+        }
+        
+        /* Cursor exclusivo do balão central */
+        .card-cursor {
+            display: inline-block;
+            width: 10px;
+            height: 18px;
+            background: #ffffff;
+            margin-left: 4px;
+            animation: blink 0.8s infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        /* BALÃO CENTRAL DE ENTRADA - ESTILO CODE TERMINAL */
+        .intro-card {
+            position: relative;
+            z-index: 10;
+            background: rgba(10, 10, 10, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 24px 36px;
+            border-radius: 12px;
+            text-align: left; /* Alinhado à esquerda como código real */
+            font-family: 'Fira Code', monospace;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+            min-width: 310px;
+        }
+
+        #intro-overlay:hover .intro-card {
+            transform: scale(1.02);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .line-container {
+            min-height: 24px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .line-container.title-line {
+            font-size: 1.1rem;
+            margin-bottom: 6px;
+        }
+
+        .line-container.subtitle-line {
+            font-size: 0.8rem;
+        }
+
+        /* VÍDEO DE FUNDO DENTRO DO HUB */
+        .bg-video {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            object-fit: contain;
+            background-color: #000000;
+        }
+
+        .bg-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.55);
+            z-index: -1;
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            position: relative;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        /* HEADER DENTRO DO HUB */
+        header {
+            text-align: center;
+            position: relative;
+            margin-top: 10px;
+        }
+
+        .profile-pic {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            border: 1px solid #1c1c1c;
+            background-color: #000000;
+            margin: 0 auto 20px auto;
+            display: block;
+            object-fit: cover;
+        }
+
+        header h1 {
+            font-family: 'Cinzel', serif;
+            font-style: italic;
+            font-weight: 400;
+            font-size: 2.4rem;
+            color: #ffffff;
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+        }
+
+        .subtitle {
+            font-size: 0.7rem;
+            letter-spacing: 3px;
+            color: #888;
+            text-transform: uppercase;
+            text-shadow: 0 1px 5px rgba(0,0,0,0.8);
+        }
+
+        /* CARDS */
+        .box {
+            background: rgba(12, 12, 12, 0.75);
+            border: 1px solid rgba(35, 35, 35, 0.5);
+            border-radius: 16px;
+            padding: 28px;
+            backdrop-filter: blur(10px);
+        }
+
+        .box-title {
+            font-size: 0.65rem;
+            letter-spacing: 5px;
+            color: #aaa;
+            text-transform: uppercase;
+            margin-bottom: 22px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .box-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .quote {
+            font-family: 'Cinzel', serif;
+            font-style: italic;
+            font-size: 1.1rem;
+            color: #e0e0e0;
+            line-height: 1.6;
+            margin-bottom: 22px;
+        }
+
+        .tags-container {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            background: rgba(20, 20, 20, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #aaa;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+        }
+
+        /* SEÇÃO LINKS */
+        .links-list {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .link-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 0;
+            text-decoration: none;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.2s ease;
+        }
+
+        .link-row:last-of-type {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .link-row:hover {
+            border-color: rgba(255, 255, 255, 0.2);
+            padding-left: 4px;
+        }
+
+        .link-name {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 400;
+            font-size: 0.9rem;
+            color: #ffffff;
+            word-break: break-all;
+        }
+
+        .link-handle {
+            font-size: 0.8rem;
+            color: #888;
+            margin-left: auto;
+            margin-right: 15px;
+            white-space: nowrap;
+        }
+
+        .arrow {
+            color: #888;
+            font-size: 0.75rem;
+            transition: color 0.2s;
+        }
+
+        .link-row:hover .arrow {
+            color: #ffffff;
+        }
+
+        /* BOTÃO DE CONTROLE DE ÁUDIO INVISÍVEL */
+        .audio-control {
+            background: transparent;
+            border: none;
+            color: transparent;
+            padding: 12px;
+            font-size: 0.65rem;
+            cursor: pointer;
+            display: block;
+            margin: 0 auto;
+            width: 100%;
+            outline: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="intro-overlay" onclick="startHub()">
+        <div class="code-bg-container" id="typewriterCode"></div>
+        
+        <div class="intro-card" onclick="event.stopPropagation(); startHub();">
+            <div class="line-container title-line" id="cardLine1"></div>
+            <div class="line-container subtitle-line" id="cardLine2"></div>
+        </div>
+    </div>
+
+    <video loop muted playsinline preload="auto" id="myVideo" class="bg-video">
+        <source src="https://files.catbox.moe/xo7v09.mp4" type="video/mp4">
+    </video>
+    <div class="bg-overlay"></div>
+
+    <div class="main-container" id="mainContent">
+        
+        <header>
+            <img src="https://i.ibb.co/k2Nb7m06/download-bin-1.jpg" alt="Avatar" class="profile-pic">
+            <h1>ssss hub</h1>
+            <div class="subtitle">Brasil • Founder ssssdev</div>
+        </header>
+
+        <div class="box">
+            <div class="box-title">Sobre</div>
+            <p class="quote">"My Perfect Face"</p>
+            <div class="tags-container">
+                <span class="tag">Lua</span>
+                <span class="tag">JavaScript</span>
+                <span class="tag">Python</span>
+                <span class="tag">C++</span>
+                <span class="tag">TypeScript</span>
+                <span class="tag">Go</span>
+                <span class="tag">Java</span>
+                <span class="tag">Rust</span>
+                <span class="tag">C#</span>
+            </div>
+        </div>
+
+        <div class="box">
+            <div class="box-title">Links</div>
+            
+            <div class="links-list">
+                <a href="https://discord.com/invite/mnzs" class="link-row">
+                    <span class="link-name">Menezes Hub</span>
+                    <span class="link-handle">Entrar</span>
+                    <span class="arrow">↗</span>
+                </a>
+            </div>
+        </div>
+
+        <button onclick="toggleAudio()" id="audioBtn" class="audio-control"></button>
+
+    </div>
+
+    <script>
+        const tokens = [
+            { text: "local", class: "local" }, { text: " uis = ", class: "text" }, { text: "game", class: "builtin" }, { text: ":GetService(", class: "text" }, { text: '"UserInputService"', class: "string" }, { text: ")\n", class: "text" },
+            { text: "local", class: "local" }, { text: " run = ", class: "text" }, { text: "game", class: "builtin" }, { text: ":GetService(", class: "text" }, { text: '"RunService"', class: "string" }, { text: ")\n", class: "text" },
+            { text: "local", class: "local" }, { text: " player = ", class: "text" }, { text: "game", class: "builtin" }, { text: ".Players.LocalPlayer\n", class: "text" },
+            { text: "local", class: "local" }, { text: " char = player.Character ", class: "text" }, { text: "or", class: "keyword" }, { text: " player.CharacterAdded:", class: "text" }, { text: "Wait", class: "builtin" }, { text: "()\n", class: "text" },
+            { text: "local", class: "local" }, { text: " humanoid = char:", class: "text" }, { text: "WaitForChild", class: "builtin" }, { text: "(", class: "text" }, { text: '"Humanoid"', class: "string" }, { text: ")\n", class: "text" },
+            { text: "local", class: "local" }, { text: " root = char:", class: "text" }, { text: "WaitForChild", class: "builtin" }, { text: "(", class: "text" }, { text: '"HumanoidRootPart"', class: "string" }, { text: ")\n", class: "text" },
+            { text: "local", class: "local" }, { text: " flying = ", class: "text" }, { text: "false", class: "number" }, { text: "\n", class: "text" },
+            { text: "local", class: "local" }, { text: " speed = ", class: "text" }, { text: "50", class: "number" }, { text: "\n", class: "text" },
+            { text: "local", class: "local" }, { text: " bodyVel, bodyGyro\n\n", class: "text" },
+            { text: "local", class: "local" }, { text: " ", class: "text" }, { text: "function", class: "keyword" }, { text: " startFly()\n    ", class: "text" }, { text: "if", class: "keyword" }, { text: " flying ", class: "text" }, { text: "then", class: "keyword" }, { text: " ", class: "text" }, { text: "return", class: "keyword" }, { text: " ", class: "text" }, { text: "end", class: "keyword" }, { text: "\n    flying = ", class: "text" }, { text: "true", class: "number" }, { text: "\n    bodyVel = ", class: "text" }, { text: "Instance.new", class: "builtin" }, { text: "(", class: "text" }, { text: '"BodyVelocity"', class: "string" }, { text: ")\n    bodyVel.MaxForce = ", class: "text" }, { text: "Vector3.new", class: "builtin" }, { text: "(", class: "text" }, { text: "1e9, 1e9, 1e9", class: "number" }, { text: ")\n    bodyVel.Velocity = ", class: "text" }, { text: "Vector3.new", class: "builtin" }, { text: "(", class: "text" }, { text: "0, 0, 0", class: "number" }, { text: ")\n    bodyVel.Parent = root\n    bodyGyro = ", class: "text" }, { text: "Instance.new", class: "builtin" }, { text: "(", class: "text" }, { text: '"BodyGyro"', class: "string" }, { text: ")\n    bodyGyro.MaxTorque = ", class: "text" }, { text: "Vector3.new", class: "builtin" }, { text: "(", class: "text" }, { text: "1e9, 1e9, 1e9", class: "number" }, { text: ")\n    bodyGyro.CFrame = root.CFrame\n    bodyGyro.Parent = root\n    humanoid.PlatformStand = ", class: "text" }, { text: "true", class: "number" }, { text: "\n", class: "text" }, { text: "end", class: "keyword" }, { text: "\n\n", class: "text" },
+            { text: "local", class: "local" }, { text: " ", class: "text" }, { text: "function", class: "keyword" }, { text: " stopFly()\n    ", class: "text" }, { text: "if", class: "keyword" }, { text: " ", class: "text" }, { text: "not", class: "keyword" }, { text: " flying ", class: "text" }, { text: "then", class: "keyword" }, { text: " ", class: "text" }, { text: "return", class: "keyword" }, { text: " ", class: "text" }, { text: "end", class: "keyword" }, { text: "\n    flying = ", class: "text" }, { text: "false", class: "number" }, { text: "\n    bodyVel:", class: "text" }, { text: "Destroy", class: "builtin" }, { text: "()\n    bodyGyro:", class: "text" }, { text: "Destroy", class: "builtin" }, { text: "()\n    humanoid.PlatformStand = ", class: "text" }, { text: "false", class: "number" }, { text: "\n", class: "text" }, { text: "end", class: "keyword" }, { text: "\n\n", class: "text" },
+            { text: "local", class: "local" }, { text: " ", class: "text" }, { text: "function", class: "keyword" }, { text: " updateFly()\n    ", class: "text" }, { text: "if", class: "keyword" }, { text: " ", class: "text" }, { text: "not", class: "keyword" }, { text: " flying ", class: "text" }, { text: "then", class: "keyword" }, { text: " ", class: "text" }, { text: "return", class: "keyword" }, { text: " ", class: "text" }, { text: "end", class: "keyword" }, { text: "\n    ", class: "text" }, { text: "local", class: "local" }, { text: " cam = ", class: "text" }, { text: "workspace", class: "builtin" }, { text: ".CurrentCamera\n    ", class: "text" }, { text: "local", class: "local" }, { text: " forward = cam.CFrame.LookVector * (uis:", class: "text" }, { text: "IsKeyDown", class: "builtin" }, { text: "(", class: "text" }, { text: "Enum.KeyCode.W", class: "builtin" }, { text: ") ", class: "text" }, { text: "and", class: "keyword" }, { text: " ", class: "text" }, { text: "1", class: "number" }, { text: " ", class: "text" }, { text: "or", class: "keyword" }, { text: " ", class: "text" }, { text: "0", class: "number" }, { text: ")\n    ", class: "text" }, { text: "local", class: "local" }, { text: " back = cam.CFrame.LookVector * (uis:", class: "text" }, { text: "IsKeyDown", class: "builtin" }, { text: "(", class: "text" }, { text: "Enum.KeyCode.S", class: "builtin" }, { text: ") ", class: "text" }, { text: "and", class: "keyword" }, { text: " -", class: "text" }, { text: "1", class: "number" }, { text: " ", class: "text" }, { text: "or", class: "keyword" }, { text: " ", class: "text" }, { text: "0", class: "number" }, { text: ")\n    ", class: "text" }, { text: "local", class: "local" }, { text: " left = cam.CFrame.RightVector * (uis:", class: "text" }, { text: "IsKeyDown", class: "builtin" }, { text: "(", class: "text" }, { text: "Enum.KeyCode.A", class: "builtin" }, { text: ") ", class: "text" }, { text: "and", class: "keyword" }, { text: " -", class: "text" }, { text: "1", class: "number" }, { text: " ", class: "text" }, { text: "or", class: "keyword" }, { text: " ", class: "text" }, { text: "0", class: "number" }, { text: ")\n    ", class: "text" }, { text: "local", class: "local" }, { text: " right = cam.CFrame.RightVector * (uis:", class: "text" }, { text: "IsKeyDown", class: "builtin" }, { text: "(", class: "text" }, { text: "Enum.KeyCode.D", class: "builtin" }, { text: ") ", class: "text" }, { text: "and", class: "keyword" }, { text: " ", class: "text" }, { text: "1", class: "number" }, { text: " ", class: "text" }, { text: "or", class: "keyword" }, { text: " ", class: "text" }, { text: "0", class: "number" }, { text: ")\n    ", class: "text" }, { text: "local", class: "local" }, { text: " up = ", class: "text" }, { text: "Vector3.new", class: "builtin" }, { text: "(", class: "text" }, { text: "0, 1, 0", class: "number" }, { text: ") * (uis:", class: "text" }, { text: "IsKeyDown", class: "builtin" }, { text: "(", class: "text" }, { text: "Enum.KeyCode.Space", class: "builtin" }, { text: ") ", class: "text" }, { text: "and", class: "keyword" }, { text: " ", class: "text" }, { text: "1", class: "number" }, { text: " ", class: "text" }, { text: "or", class: "keyword" }, { text: " ", class: "text" }, { text: "0", class: "number" }, { text: ")\n    ", class: "text" }, { text: "local", class: "local" }, { text: " down = ", class: "text" }, { text: "Vector3.new", class: "builtin" }, { text: "(", class: "text" }, { text: "0, -1, 0", class: "number" }, { text: ") * (uis:", class: "text" }, { text: "IsKeyDown", class: "builtin" }, { text: "(", class: "text" }, { text: "Enum.KeyCode.LeftShift", class: "builtin" }, { text: ") ", class: "text" }, { text: "and", class: "keyword" }, { text: " ", class: "text" }, { text: "1", class: "number" }, { text: " ", class: "text" }, { text: "or", class: "keyword" }, { text: " ", class: "text" }, { text: "0", class: "number" }, { text: ")\n    ", class: "text" }, { text: "local", class: "local" }, { text: " vel = (forward + back + left + right + up + down) * speed\n    bodyVel.Velocity = vel\n    bodyGyro.CFrame = cam.CFrame\n", class: "text" }, { text: "end", class: "keyword" }, { text: "\n\n", class: "text" },
+            { text: "uis.InputBegan:", class: "text" }, { text: "Connect", class: "builtin" }, { text: "(", class: "text" }, { text: "function", class: "keyword" }, { text: "(input, gp)\n    ", class: "text" }, { text: "if", class: "keyword" }, { text: " gp ", class: "text" }, { text: "then", class: "keyword" }, { text: " ", class: "text" }, { text: "return", class: "keyword" }, { text: " ", class: "text" }, { text: "end", class: "keyword" }, { text: "\n    ", class: "text" }, { text: "if", class: "keyword" }, { text: " input.KeyCode == ", class: "text" }, { text: "Enum.KeyCode.F", class: "builtin" }, { text: " ", class: "text" }, { text: "then", class: "keyword" }, { text: "\n        ", class: "text" }, { text: "if", class: "keyword" }, { text: " flying ", class: "text" }, { text: "then", class: "keyword" }, { text: " stopFly() ", class: "text" }, { text: "else", class: "keyword" }, { text: " startFly() ", class: "text" }, { text: "end", class: "keyword" }, { text: "\n    ", class: "text" }, { text: "end", class: "keyword" }, { text: "\n", class: "text" }, { text: "end", class: "keyword" }, { text: ")\n\n", class: "text" },
+            { text: "run.RenderStepped:", class: "text" }, { text: "Connect", class: "builtin" }, { text: "(updateFly)\n\n", class: "text" },
+            { text: "player.CharacterAdded:", class: "text" }, { text: "Connect", class: "builtin" }, { text: "(", class: "text" }, { text: "function", class: "function" }, { text: "(newChar)\n    char = newChar\n    humanoid = char:", class: "text" }, { text: "WaitForChild", class: "builtin" }, { text: "(", class: "text" }, { text: '"Humanoid"', class: "string" }, { text: ")\n    root = char:", class: "text" }, { text: "WaitForChild", class: "builtin" }, { text: "(", class: "text" }, { text: '"HumanoidRootPart"', class: "string" }, { text: ")\n    ", class: "text" }, { text: "if", class: "keyword" }, { text: " flying ", class: "text" }, { text: "then", class: "keyword" }, { text: "\n        stopFly()\n        startFly()\n    ", class: "text" }, { text: "end", class: "keyword" }, { text: "\n", class: "text" }, { text: "end", class: "keyword" }, { text: ")", class: "text" }
+        ];
+
+        let tokenIndex = 0;
+        let charIndex = 0;
+        const container = document.getElementById("typewriterCode");
+        
+        const cursorSpan = document.createElement("span");
+        cursorSpan.className = "cursor";
+        container.appendChild(cursorSpan);
+
+        // Função do efeito de digitação do fundo
+        function typeCode() {
+            if (tokenIndex < tokens.length) {
+                const currentToken = tokens[tokenIndex];
+                
+                let span = container.querySelector(`[data-index="${tokenIndex}"]`);
+                if (!span) {
+                    span = document.createElement("span");
+                    span.className = currentToken.class;
+                    span.setAttribute("data-index", tokenIndex);
+                    container.insertBefore(span, cursorSpan);
+                }
+
+                span.textContent += currentToken.text[charIndex];
+                charIndex++;
+
+                container.scrollTop = container.scrollHeight;
+
+                if (charIndex >= currentToken.text.length) {
+                    tokenIndex++;
+                    charIndex = 0;
+                }
+                
+                setTimeout(typeCode, 5); 
+            } else {
+                setTimeout(() => {
+                    container.innerHTML = "";
+                    container.appendChild(cursorSpan);
+                    tokenIndex = 0;
+                    charIndex = 0;
+                    typeCode();
+                }, 6000);
+            }
+        }
+
+        // TOKENS EXCLUSIVOS DO BALÃO CENTRAL (Com syntax highlighting)
+        const line1Tokens = [
+            { text: "local", class: "local" },
+            { text: " dev = ", class: "text" },
+            { text: '"ssssdev"', class: "string" }
+        ];
+
+        const line2Tokens = [
+            { text: "-- toque para entrar", class: "comment" }
+        ];
+
+        const line1El = document.getElementById("cardLine1");
+        const line2El = document.getElementById("cardLine2");
+
+        // Cria o cursor do balão
+        const cardCursor = document.createElement("span");
+        cardCursor.className = "card-cursor";
+
+        let l1TokenIdx = 0, l1CharIdx = 0;
+        let l2TokenIdx = 0, l2CharIdx = 0;
+
+        function typeCardLine1() {
+            if (!line1El.contains(cardCursor)) {
+                line1El.appendChild(cardCursor);
+            }
+
+            if (l1TokenIdx < line1Tokens.length) {
+                const curToken = line1Tokens[l1TokenIdx];
+                let span = line1El.querySelector(`[data-l1="${l1TokenIdx}"]`);
+                if (!span) {
+                    span = document.createElement("span");
+                    span.className = curToken.class;
+                    span.setAttribute("data-l1", l1TokenIdx);
+                    line1El.insertBefore(span, cardCursor);
+                }
+
+                span.textContent += curToken.text[l1CharIdx];
+                l1CharIdx++;
+
+                if (l1CharIdx >= curToken.text.length) {
+                    l1TokenIdx++;
+                    l1CharIdx = 0;
+                }
+                setTimeout(typeCardLine1, 80);
+            } else {
+                // Remove o cursor da linha 1 e passa para a linha 2
+                line1El.removeChild(cardCursor);
+                setTimeout(typeCardLine2, 200);
+            }
+        }
+
+        function typeCardLine2() {
+            if (!line2El.contains(cardCursor)) {
+                line2El.appendChild(cardCursor);
+            }
+
+            if (l2TokenIdx < line2Tokens.length) {
+                const curToken = line2Tokens[l2TokenIdx];
+                let span = line2El.querySelector(`[data-l2="${l2TokenIdx}"]`);
+                if (!span) {
+                    span = document.createElement("span");
+                    span.className = curToken.class;
+                    span.setAttribute("data-l2", l2TokenIdx);
+                    line2El.insertBefore(span, cardCursor);
+                }
+
+                span.textContent += curToken.text[l2CharIdx];
+                l2CharIdx++;
+
+                if (l2CharIdx >= curToken.text.length) {
+                    l2TokenIdx++;
+                    l2CharIdx = 0;
+                }
+                setTimeout(typeCardLine2, 60);
+            }
+        }
+
+        window.onload = function() {
+            typeCode();       // Inicia o código rodando ao fundo
+            typeCardLine1();  // Inicia a digitação colorida do balão
+        };
+
+        function startHub() {
+            var video = document.getElementById("myVideo");
+            var intro = document.getElementById("intro-overlay");
+            var content = document.getElementById("mainContent");
+
+            video.muted = false;
+            video.play();
+
+            intro.style.opacity = "0";
+            intro.style.visibility = "hidden";
+
+            content.style.opacity = "1";
+            document.body.style.overflow = "auto";
+        }
+
+        function toggleAudio() {
+            var video = document.getElementById("myVideo");
+            if (video.muted) {
+                video.muted = false;
+            } else {
+                video.muted = true;
+            }
+        }
+    </script>
+
+</body>
+</html>
